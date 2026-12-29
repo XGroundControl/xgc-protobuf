@@ -34,8 +34,9 @@ if [[ -f .xgc2/release.yml ]]; then
   [[ ! -e "$metadata" ]] || { echo "ambiguous descriptor" >&2; exit 1; }
   metadata=.xgc2/release.yml
 fi
+baseline="$(git rev-parse --verify --end-of-options "${against_ref}^{commit}")"
 current_version="$(product_version < "$metadata")"
-base_version="$(git show "${against_ref}:$metadata" | product_version)"
+base_version="$(git show "${baseline}:$metadata" | product_version)"
 current_epoch="$(protocol_epoch "${current_version}")"
 base_epoch="$(protocol_epoch "${base_version}")"
 
@@ -44,4 +45,13 @@ if [[ "${current_epoch}" != "${base_epoch}" ]]; then
   exit 0
 fi
 
-buf breaking --against ".git#ref=${against_ref}"
+# Compare the immutable schema and its Buf policy from the same commit.
+# A directory input does not require a second Git transport or clone.
+snapshot="$(mktemp -d)"
+trap 'rm -rf -- "$snapshot"' EXIT
+git archive --format=tar "$baseline" -- buf.yaml proto | tar --no-same-owner -xf - -C "$snapshot"
+[[ -s "$snapshot/buf.yaml" && -d "$snapshot/proto" ]] || {
+  echo "The baseline has no schema or Buf configuration." >&2
+  exit 1
+}
+buf breaking --against "$snapshot"
