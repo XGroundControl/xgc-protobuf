@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package xgc.semantic.aerial.v1;
+
+option go_package = "xgc2/protocols/xgc/semantic/aerial/v1;aerialv1";
+
+message FlightStatus {
+  bool connected = 1;
+  bool armed = 2;
+  string mode = 3;
+  uint32 system_status = 4;
+  uint32 landed_state = 5;
+}

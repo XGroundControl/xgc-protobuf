@@ -1,0 +1,21 @@
+{
+  "schema": "xgc.interfaces.v1",
+  "owner": "xgc-protobuf",
+  "provides": [
+    {
+      "id": "wire.message",
+      "major": 1,
+      "definition": "proto/xgc/v1/message.proto",
+      "test": ".xgc2/scripts/smoke_test_installed.sh",
+      "artifact": "xgc-protobuf-dev"
+    },
+    {
+      "id": "wire.robot-server",
+      "major": 1,
+      "definition": "proto/xgc/robot/v1/server.proto",
+      "test": ".xgc2/scripts/smoke_test_installed.sh",
+      "artifact": "xgc-protobuf-dev"
+    }
+  ],
+  "consumes": []
+}

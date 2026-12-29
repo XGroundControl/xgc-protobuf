@@ -1,0 +1,160 @@
+version: 1
+
+# These IDs appeared in an earlier public protocol revision. They stay reserved
+# after their payloads are removed so the registry's never-reuse rule remains
+# true across releases.
+reserved_ids: [3101, 3111, 3121, 3131, 3199, 5001, 5099]
+
+# IDs are global and never reused. Payloads are reusable XGC2 semantics;
+# protocol-native dialects and middleware message types never become the
+# cross-language contract.
+messages:
+  - id: 1
+    type: xgc.v1.Empty
+    version: 1
+    roles: [request, response]
+
+  - id: 1001
+    type: xgc.semantic.common.v1.MotionVelocitySetpoint
+    version: 1
+    roles: [control]
+
+  - id: 2001
+    type: xgc.semantic.common.v1.PoseEstimate
+    version: 1
+    roles: [telemetry]
+
+  - id: 2002
+    type: xgc.semantic.common.v1.VelocityEstimate
+    version: 1
+    roles: [telemetry]
+
+  - id: 2003
+    type: xgc.semantic.common.v1.ImuEstimate
+    version: 1
+    roles: [telemetry]
+
+  - id: 2004
+    type: xgc.semantic.common.v1.PowerStatus
+    version: 2
+    roles: [telemetry]
+
+  - id: 2005
+    type: xgc.semantic.common.v1.VehicleHealth
+    version: 2
+    roles: [telemetry]
+
+  - id: 2006
+    type: xgc.semantic.common.v1.SpeedEstimate
+    version: 1
+    roles: [telemetry]
+
+  - id: 2007
+    type: xgc.semantic.common.v1.DistanceEstimate
+    version: 1
+    roles: [telemetry]
+
+  - id: 2008
+    type: xgc.semantic.common.v1.AccelerationEstimate
+    version: 1
+    roles: [telemetry]
+
+  - id: 2010
+    type: xgc.semantic.common.v1.ChannelHealth
+    version: 1
+    roles: [diagnostic]
+
+  - id: 2011
+    type: xgc.semantic.common.v1.StreamHealthReport
+    version: 1
+    roles: [diagnostic]
+
+  - id: 2012
+    type: xgc.semantic.common.v1.ControllerStatus
+    version: 1
+    roles: [telemetry]
+
+  - id: 3001
+    type: xgc.semantic.aerial.v1.FlightStatus
+    version: 1
+    roles: [telemetry]
+
+  - id: 3002
+    type: xgc.semantic.aerial.v1.LocalTrajectorySetpoint
+    version: 1
+    roles: [telemetry]
+
+  - id: 3003
+    type: xgc.semantic.aerial.v1.AttitudeSetpoint
+    version: 1
+    roles: [telemetry]
+
+  - id: 3004
+    type: xgc.semantic.aerial.v1.FcuLinkStatus
+    version: 1
+    roles: [diagnostic]
+
+  - id: 3005
+    type: xgc.semantic.aerial.v1.OffboardInputStatus
+    version: 1
+    roles: [diagnostic]
+
+  - id: 3102
+    type: xgc.semantic.ground.v1.ChassisStatus
+    version: 1
+    roles: [telemetry]
+
+  - id: 3103
+    type: xgc.semantic.ground.v1.LocomotionStatus
+    version: 1
+    roles: [telemetry]
+
+  - id: 3104
+    type: xgc.semantic.ground.v1.JointStateSet
+    version: 1
+    roles: [telemetry]
+
+  - id: 3105
+    type: xgc.semantic.ground.v1.ResetStatus
+    version: 1
+    roles: [telemetry]
+
+  - id: 3201
+    type: xgc.semantic.aerial.v1.ArmRequest
+    version: 1
+    roles: [request]
+
+  - id: 3202
+    type: xgc.semantic.aerial.v1.ModeRequest
+    version: 1
+    roles: [request]
+
+  - id: 3203
+    type: xgc.semantic.aerial.v1.AutopilotRebootRequest
+    version: 1
+    roles: [request]
+
+  - id: 3204
+    type: xgc.semantic.ground.v1.MotionIntentRequest
+    version: 1
+    roles: [request]
+
+  - id: 3205
+    type: xgc.semantic.common.v1.RemoteControlIntentRequest
+    version: 1
+    roles: [request]
+
+  - id: 3206
+    type: xgc.semantic.aerial.v1.ForceDisarmRequest
+    version: 1
+    roles: [request]
+
+  - id: 4001
+    type: xgc.robot.v1.RobotAdapterSpec
+    version: 3
+    roles: [configuration]
+
+  - id: 4002
+    type: xgc.robot.v1.RobotMessage
+    version: 1
+    roles: [telemetry]

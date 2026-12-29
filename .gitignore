@@ -1,0 +1,10 @@
+generated/
+dist/
+.ci/
+debs/
+.tools/
+*.deb
+*.whl
+node_modules/
+__pycache__/
+*.pyc

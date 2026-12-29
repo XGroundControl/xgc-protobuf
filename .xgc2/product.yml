@@ -1,0 +1,33 @@
+apt:
+  depends:
+  - protobuf-compiler
+  distribution: focal,jammy,noble
+  install:
+  - xgc-protobuf-dev
+  packages:
+  - xgc-protobuf-dev
+id: xgc-protobuf
+kind: toolchain-apt
+name: Protocol Schemas
+ownership:
+  paths:
+  - /usr/share/xgc2-protobuf
+  - /usr/share/cmake/xgc2_protobuf
+  - /usr/share/pkgconfig/xgc2-protobuf.pc
+  - /usr/share/doc/xgc-protobuf-dev
+release:
+  apt_versions:
+    focal: 0.9.0-3~focal
+    jammy: 0.9.0-3~jammy
+    noble: 0.9.0-3~noble
+  ci_workflow: ci.yml
+  ref: main
+  repository: XGroundControl/xgc-protobuf
+  workflow: release.yml
+schema: xgc2.product.v1
+summary: Protocol schemas, descriptor set and language-neutral message registry.
+usage:
+  install: sudo apt install xgc-protobuf-dev
+  notes: Generate language bindings in the consuming project.
+  smoke_test: pkg-config --variable=proto_root xgc2-protobuf
+version: 0.9.0-3
