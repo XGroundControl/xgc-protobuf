@@ -1,0 +1,169 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_call:
+    inputs:
+      upload:
+        description: Upload checked packages
+        type: string
+        default: "false"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  source-tests:
+    name: Source generation and cross-language tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # tools/check-breaking.sh reads the base branch's product metadata.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Lint, generate, and test in the XGC2 jammy image
+        env:
+          XGC2_GO_PROXY: https://proxy.golang.org
+        run: |
+          set -euo pipefail
+          image=ghcr.io/xgc-team/xgc2-images/xgc2-build-jammy-dev:1.0.0@sha256:e55e8ec7adf1429e8c7bff8c5ea3ed27e24870b8d72acf01bde76628547b74d6
+          docker pull "${image}"
+          docker run --rm \
+            -e XGC2_GO_PROXY \
+            -e GITHUB_BASE_REF \
+            -v "${GITHUB_WORKSPACE}:/work" -w /work \
+            "${image}" \
+            bash -lc '
+              set -euo pipefail
+              git config --global --add safe.directory /work
+              tools/install-go-plugins.sh
+              buf lint
+              if [[ -n "${GITHUB_BASE_REF:-}" ]]; then
+                tools/check-breaking.sh "origin/${GITHUB_BASE_REF}"
+              elif git cat-file -e HEAD^:.xgc2/product.yml 2>/dev/null; then
+                tools/check-breaking.sh HEAD^
+              else
+                # A first release has only its license and workflow bootstrap commit.
+                test "$(git rev-list --count HEAD)" = 2
+                test -z "$(git ls-tree HEAD^ -- proto)"
+              fi
+              tools/smoke-test.sh
+            '
+          git diff --check HEAD
+          test -z "$(git status --short --untracked-files=no)"
+
+  package-compliance:
+    name: Package compliance
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check whitespace and package contract
+        run: |
+          set -euo pipefail
+          git diff --check HEAD
+          image=ghcr.io/xgc-team/xgc2-images/xgc2-build-focal-dev:1.0.0@sha256:d41236a6f40b6da579558d0d28ff6065eb1b796b043b29d1baafc3f1f6ab4208
+          docker pull "${image}"
+          docker run --rm --network none \
+            -v "${GITHUB_WORKSPACE}:/work" -w /work \
+            "${image}" \
+            bash -lc '
+              set -euo pipefail
+              git config --global --add safe.directory /work
+              ./.xgc2/scripts/check_package_compliance.sh
+            '
+
+  deb-build-and-smoke:
+    name: Debian ${{ matrix.distribution }} (Architecture all)
+    needs: source-tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distribution: focal
+            image: ghcr.io/xgc-team/xgc2-images/xgc2-build-focal-dev:1.0.0@sha256:d41236a6f40b6da579558d0d28ff6065eb1b796b043b29d1baafc3f1f6ab4208
+          - distribution: jammy
+            image: ghcr.io/xgc-team/xgc2-images/xgc2-build-jammy-dev:1.0.0@sha256:e55e8ec7adf1429e8c7bff8c5ea3ed27e24870b8d72acf01bde76628547b74d6
+          - distribution: noble
+            image: ghcr.io/xgc-team/xgc2-images/xgc2-build-noble-dev:1.0.0@sha256:c6d65f38a18bf53c3c8826e3bb852775cc7e14d437ec20ec59f4064f83f49f0e
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Build deb and run installed smoke test
+        run: |
+          set -euo pipefail
+          install -d .ci/build-manifests
+          docker run --rm --network none \
+            -v "${GITHUB_WORKSPACE}:/work" \
+            -w /work \
+            -e SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)" \
+            -e PACKAGE_DISTRIBUTION="${{ matrix.distribution }}" \
+            "${{ matrix.image }}" \
+            bash -lc '
+              set -euo pipefail
+              packages=(
+                ca-certificates cmake dpkg-dev fakeroot make
+                pkg-config protobuf-compiler python3 python3-protobuf python3-yaml
+              )
+              dpkg -s "${packages[@]}" >/dev/null
+              ./.xgc2/scripts/build_deb.sh
+              dpkg -i ./debs/xgc-protobuf-dev_*.deb
+              ./.xgc2/scripts/smoke_test_installed.sh
+            '
+
+      - name: Create trusted build manifests
+        run: |
+          set -euo pipefail
+          product_version="$(awk -F': *' '/^version:/ {print $2; exit}' .xgc2/product.yml)"
+          for architecture in amd64 arm64; do
+            python3 .xgc2/scripts/xgc2_artifact_manifest.py build \
+              --deb-dir debs \
+              --output-dir .ci/build-manifests \
+              --product xgc-protobuf \
+              --product-version "${product_version}" \
+              --distribution "${{ matrix.distribution }}" \
+              --architecture "${architecture}" \
+              --source-sha "${GITHUB_SHA}" \
+              --ci-run-id "${GITHUB_RUN_ID}" \
+              --ci-workflow "${GITHUB_WORKFLOW}" \
+              --ci-workflow-ref "${GITHUB_WORKFLOW_REF}"
+          done
+
+      - name: Upload trusted deb artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.upload == 'true')
+        with:
+          name: xgc-protobuf-${{ matrix.distribution }}-all
+          path: |
+            debs/*.deb
+            .ci/build-manifests/*.json
+          retention-days: 14
+          include-hidden-files: true

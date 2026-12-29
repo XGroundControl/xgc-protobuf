@@ -1,0 +1,10 @@
+XGC Protocol Schemas
+Copyright (c) 2026 XGC Team
+
+The protocol schemas, generated descriptor set, message registry, CMake
+and pkg-config metadata, tests, build scripts and documentation in this
+distribution are covered by LicenseRef-XGC-NonCommercial-1.0. The full
+terms appear in LICENSE.
+
+Separately installed tools and dependencies (such as protobuf-compiler)
+remain under their own licenses.

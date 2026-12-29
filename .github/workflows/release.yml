@@ -1,0 +1,63 @@
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      expected_version:
+        required: true
+        type: string
+      expected_source_sha:
+        required: true
+        type: string
+      prepare_action:
+        type: choice
+        default: release
+        options: [release, compatibility-verify]
+      apt_overlay_url:
+        type: string
+        default: ""
+      dependency_set_digest:
+        type: string
+        default: ""
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  XGC2_APT_OVERLAY_URL: ${{ inputs.apt_overlay_url }}
+  XGC2_DEPENDENCY_SET_DIGEST: ${{ inputs.dependency_set_digest }}
+jobs:
+  identity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate central locked preparation identity
+        env:
+          EXPECTED_VERSION: ${{ inputs.expected_version }}
+          EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+          XGC2_PREPARE_ACTION: ${{ inputs.prepare_action }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          test "$(awk '/^version:/ {print $2; exit}' .xgc2/product.yml)" = "$EXPECTED_VERSION"
+          # There are no internal APT edges in this product. A nonempty lock
+          # needs a real dependency resolver before this worker can prepare it.
+          empty_digest="$(printf '[]' | sha256sum | cut -d' ' -f1)"
+          if [[ -n "$XGC2_DEPENDENCY_SET_DIGEST" && "$XGC2_DEPENDENCY_SET_DIGEST" != "$empty_digest" ]]; then
+            echo "Unexpected APT dependency set for this product" >&2
+            exit 1
+          fi
+          case "$XGC2_PREPARE_ACTION" in
+            release) test -z "$XGC2_APT_OVERLAY_URL" ;;
+            compatibility-verify)
+              test "$XGC2_DEPENDENCY_SET_DIGEST" = "$empty_digest"
+              [[ "$XGC2_APT_OVERLAY_URL" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?/staging/[a-zA-Z0-9_%-][a-zA-Z0-9_.%-]*/?$ ]]
+              ;;
+            *) echo "Unsupported prepare_action" >&2; exit 1 ;;
+          esac
+  build:
+    needs: identity
+    uses: ./.github/workflows/ci.yml
+    with:
+      upload: ${{ inputs.prepare_action == 'release' && 'true' || 'false' }}
