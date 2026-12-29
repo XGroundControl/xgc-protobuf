@@ -17,9 +17,9 @@ ownership:
   - /usr/share/doc/xgc-protobuf-dev
 release:
   apt_versions:
-    focal: 0.9.0-3~focal
-    jammy: 0.9.0-3~jammy
-    noble: 0.9.0-3~noble
+    focal: 0.9.0-4~focal
+    jammy: 0.9.0-4~jammy
+    noble: 0.9.0-4~noble
   ci_workflow: ci.yml
   ref: main
   repository: XGroundControl/xgc-protobuf
@@ -30,4 +30,4 @@ usage:
   install: sudo apt install xgc-protobuf-dev
   notes: Generate language bindings in the consuming project.
   smoke_test: pkg-config --variable=proto_root xgc2-protobuf
-version: 0.9.0-3
+version: 0.9.0-4
