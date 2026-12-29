@@ -11,15 +11,15 @@ kind: toolchain-apt
 name: Protocol Schemas
 ownership:
   paths:
-  - /usr/share/xgc2-protobuf
-  - /usr/share/cmake/xgc2_protobuf
-  - /usr/share/pkgconfig/xgc2-protobuf.pc
+  - /usr/share/xgc-protobuf
+  - /usr/share/cmake/xgc_protobuf
+  - /usr/share/pkgconfig/xgc-protobuf.pc
   - /usr/share/doc/xgc-protobuf-dev
 release:
   apt_versions:
-    focal: 0.9.0-5~focal
-    jammy: 0.9.0-5~jammy
-    noble: 0.9.0-5~noble
+    focal: 0.9.0-7~focal
+    jammy: 0.9.0-7~jammy
+    noble: 0.9.0-7~noble
   ci_workflow: ci.yml
   ref: main
   repository: XGroundControl/xgc-protobuf
@@ -29,5 +29,5 @@ summary: Protocol schemas, descriptor set and language-neutral message registry.
 usage:
   install: sudo apt install xgc-protobuf-dev
   notes: Generate language bindings in the consuming project.
-  smoke_test: pkg-config --variable=proto_root xgc2-protobuf
-version: 0.9.0-5
+  smoke_test: pkg-config --variable=proto_root xgc-protobuf
+version: 0.9.0-7

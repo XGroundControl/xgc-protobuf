@@ -46,7 +46,7 @@ trap 'rm -rf -- "$work_dir"' EXIT
 generated_dir="${work_dir}/schema-generated"
 package_root="${work_dir}/pkg/${package_name}"
 output_dir="${XGC2_PROTOBUF_DEB_OUTPUT_DIR:-${repo_root}/debs}"
-schema_root="${package_root}/usr/share/xgc2-protobuf"
+schema_root="${package_root}/usr/share/xgc-protobuf"
 
 [[ ! -L "$output_dir" ]] || { echo "refusing symlinked output directory" >&2; exit 1; }
 if compgen -G "$output_dir/*.deb" >/dev/null; then
@@ -61,7 +61,7 @@ mkdir -p \
   "${package_root}/DEBIAN" \
   "${schema_root}/descriptors" \
   "${schema_root}/registry" \
-  "${package_root}/usr/share/cmake/xgc2_protobuf" \
+  "${package_root}/usr/share/cmake/xgc_protobuf" \
   "${package_root}/usr/share/pkgconfig" \
   "${package_root}/usr/share/doc/${package_name}" \
   "${output_dir}"
@@ -108,10 +108,10 @@ Version: ${version}
 Section: libdevel
 Priority: optional
 Architecture: ${architecture}
-Maintainer: XGC <apt@xgroundcontrol.com>
+Maintainer: XGroundControl Maintainers <apt@xgroundcontrol.com>
 Depends: protobuf-compiler
-Description: XGC2 language-neutral protobuf schema development files
- Versioned XGC2 proto sources, descriptor set, message registry, and
+Description: XGC language-neutral protobuf schema development files
+ Versioned XGC proto sources, descriptor set, message registry, and
  CMake/pkg-config discovery metadata. This package deliberately
  does not install generated language runtime bindings.
 EOF
@@ -123,12 +123,12 @@ chmod 0755 "${package_root}/DEBIAN"
 test -f "${schema_root}/proto/xgc/v1/message.proto"
 test -f "${schema_root}/proto/xgc/adapter/v1/adapter.proto"
 test -f "${schema_root}/proto/xgc/robot/v1/message.proto"
-test -f "${schema_root}/descriptors/xgc2-protocols.pb"
+test -f "${schema_root}/descriptors/xgc-protocols.pb"
 test -f "${schema_root}/registry/messages.yaml"
 test -f "${schema_root}/registry/registry.json"
 test ! -e "${schema_root}/profiles"
-test -f "${package_root}/usr/share/cmake/xgc2_protobuf/xgc2_protobufConfig.cmake"
-test -f "${package_root}/usr/share/pkgconfig/xgc2-protobuf.pc"
+test -f "${package_root}/usr/share/cmake/xgc_protobuf/xgc_protobufConfig.cmake"
+test -f "${package_root}/usr/share/pkgconfig/xgc-protobuf.pc"
 test ! -e "${schema_root}/generated"
 test ! -e "${schema_root}/.xgc2"
 
@@ -138,6 +138,10 @@ dpkg-deb --root-owner-group --build "$package_root" "$work_dir/package.deb" >/de
 dpkg-deb -I "$work_dir/package.deb"
 
 dpkg-deb -c "$work_dir/package.deb" > "$work_dir/files"
+if grep -qi 'xgc2' "$work_dir/files"; then
+  echo "legacy xgc2 path leaked into ${deb_path}" >&2
+  exit 1
+fi
 if grep -Eq '/generated/(cpp|go|python)/|\.(pb\.(h|cc)|grpc\.pb\.(h|cc)|py)$' "$work_dir/files"; then
   echo "generated language bindings leaked into ${deb_path}" >&2
   exit 1

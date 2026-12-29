@@ -7,7 +7,7 @@ generated_dir="${root_dir}/generated"
 cpp_out="${generated_dir}/cpp"
 go_out="${generated_dir}/go"
 python_out="${generated_dir}/python"
-descriptor_out="${generated_dir}/descriptors/xgc2-protocols.pb"
+descriptor_out="${generated_dir}/descriptors/xgc-protocols.pb"
 adapter_proto="xgc/adapter/v1/adapter.proto"
 robot_server_proto="xgc/robot/v1/server.proto"
 

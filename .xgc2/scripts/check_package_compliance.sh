@@ -56,8 +56,8 @@ required_files=(
   "$workflows/ci.yml"
   "$workflows/release.yml"
   "$metadata"
-  .xgc2/cmake/xgc2_protobufConfig.cmake
-  .xgc2/pkgconfig/xgc2-protobuf.pc
+  .xgc2/cmake/xgc_protobufConfig.cmake
+  .xgc2/pkgconfig/xgc-protobuf.pc
   .xgc2/scripts/build_deb.sh
   .xgc2/scripts/check_package_compliance.sh
   .xgc2/scripts/smoke_test_installed.sh
@@ -92,7 +92,7 @@ fi
 
 # The installed pkg-config version is the product version without its Debian
 # revision; consumers read it as the schema release they build against.
-pkgconfig_version="$(sed -n 's/^Version:[[:space:]]*//p' .xgc2/pkgconfig/xgc2-protobuf.pc)"
+pkgconfig_version="$(sed -n 's/^Version:[[:space:]]*//p' .xgc2/pkgconfig/xgc-protobuf.pc)"
 if [[ "${pkgconfig_version}" != "${product_version%-*}" ]]; then
   echo "pkg-config Version ${pkgconfig_version:-<empty>} must be ${product_version%-*} (product version ${product_version} without its revision)" >&2
   exit 1
@@ -124,4 +124,15 @@ for req in LICENSE NOTICE; do
   if LC_ALL=C grep -q $'\r' "${req}"; then echo "invalid attribution" >&2; exit 1; fi
   if grep -Eiq '(^|[^A-Za-z0-9_])(PENDING|TODO|FIXME)([^A-Za-z0-9_]|$)|MISSING LICENSE|DO NOT PUBLISH|VERIFY BEFORE' "${req}"; then echo "invalid attribution" >&2; exit 1; fi
 done
+maintainer_lines="$(grep -E "^[[:space:]]*Maintainer:" .xgc2/scripts/build_deb.sh)"
+if [[ "${maintainer_lines}" != "Maintainer: XGroundControl Maintainers <apt@xgroundcontrol.com>" ]]; then
+  echo "Non-canonical Debian Maintainer in .xgc2/scripts/build_deb.sh: ${maintainer_lines}" >&2
+  exit 1
+fi
+if grep -R -n -E 'xgc2_protobuf|xgc2-protobuf|XGC2_PROTOBUF_(PREFIX|SCHEMA_ROOT|PROTO_ROOT|DESCRIPTOR_SET|REGISTRY_JSON|REGISTRY_YAML)|xgc2-protocols\.pb' \
+  .xgc2/cmake .xgc2/pkgconfig .xgc2/scripts/install_source.sh .xgc2/scripts/build_deb.sh \
+  tools/generate.sh README.md "${metadata}" 2>/dev/null; then
+  echo "retired xgc2 protobuf packaging identifier remains" >&2
+  exit 1
+fi
 echo "xgc-protobuf-dev package compliance checks passed."

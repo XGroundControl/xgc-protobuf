@@ -163,7 +163,7 @@ Consumers regenerate their bindings from the release they pin.
 `xgc-protobuf-dev` (`Architecture: all`) supports Ubuntu Focal, Jammy, and
 Noble. It installs:
 
-- `.proto` source files under `/usr/share/xgc2-protobuf/proto`;
+- `.proto` source files under `/usr/share/xgc-protobuf/proto`;
 - the complete descriptor set;
 - source and generated JSON semantic message registries;
 - CMake and pkg-config discovery metadata;
@@ -175,7 +175,7 @@ runtime bindings.
 ```bash
 sudo apt update
 sudo apt install xgc-protobuf-dev
-pkg-config --variable=proto_root xgc2-protobuf
+pkg-config --variable=proto_root xgc-protobuf
 ```
 
 ### Source installation
