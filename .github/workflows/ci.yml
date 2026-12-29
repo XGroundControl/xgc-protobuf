@@ -53,14 +53,21 @@ jobs:
               git config --global --add safe.directory /work
               tools/install-go-plugins.sh
               buf lint
+              base=HEAD^
               if [[ -n "${GITHUB_BASE_REF:-}" ]]; then
-                tools/check-breaking.sh "origin/${GITHUB_BASE_REF}"
-              elif git cat-file -e HEAD^:.xgc2/product.yml 2>/dev/null; then
-                tools/check-breaking.sh HEAD^
+                base="origin/$GITHUB_BASE_REF"
+              fi
+              git rev-parse --verify "$base^{commit}" >/dev/null
+              if git cat-file -e "$base:.xgc2/product.yml" 2>/dev/null; then
+                tools/check-breaking.sh "$base"
               else
-                # A first release has only its license and workflow bootstrap commit.
-                test "$(git rev-list --count HEAD)" = 2
-                test -z "$(git ls-tree HEAD^ -- proto)"
+                # A new repository can receive several workflow updates before its first schema.
+                prior=$(git log --full-history -1 --format=%H "$base" -- proto .xgc2/product.yml)
+                if [[ -n "$prior" ]]; then
+                  echo "Missing schema metadata at $base after schema commit $prior" >&2
+                  exit 1
+                fi
+                echo "No previous schema. Checking the initial protocol release."
               fi
               tools/smoke-test.sh
             '
